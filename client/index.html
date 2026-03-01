@@ -3,136 +3,157 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Music Generator</title>
+    <title>AI Music Studio</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://clerk.replit.app/standard/v1/clerk.js"></script>
+    <script src="https://clerk.replit.app/standard/v1/clerk.js" async defer></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
-        .loader {
-            border: 3px solid rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            border-top: 3px solid #fff;
-            width: 24px;
-            height: 24px;
-            animation: spin 1s linear infinite;
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap');
+        body { font-family: 'Outfit', sans-serif; background: #020617; color: #f8fafc; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .spinner {
+            width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.2);
+            border-radius: 50%; border-top-color: #06b6d4; animation: spin 0.8s linear infinite;
         }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-6">
-    <div id="app" class="w-full max-w-2xl text-center">
-        <!-- Auth Section -->
-        <div id="auth-section" class="mb-12">
-            <h1 class="text-5xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">AI Music Studio</h1>
-            <p class="text-slate-400 mb-8">Generate unique, studio-quality tracks with ACE-Step 1.5</p>
-            <div id="clerk-user-button"></div>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div id="app" class="w-full max-w-xl">
+        <header class="text-center mb-12 animate-in fade-in zoom-in duration-700">
+            <h1 class="text-6xl font-bold mb-4 bg-gradient-to-br from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent tracking-tight">AI Music Studio</h1>
+            <p class="text-slate-400 text-lg font-light tracking-wide">ACE-Step 1.5 Professional Music Synthesis</p>
+        </header>
+
+        <!-- Auth Gate -->
+        <div id="auth-gate" class="text-center">
+            <div id="user-button" class="mb-8 flex justify-center scale-110"></div>
             <div id="login-container">
-                <button id="login-btn" class="bg-white text-slate-950 px-8 py-3 rounded-full font-semibold hover:bg-slate-200 transition-all flex items-center gap-2 mx-auto">
-                    Sign In to Start
+                <button id="sign-in-btn" class="bg-white text-black px-12 py-4 rounded-full font-bold text-lg hover:bg-cyan-50 transition-all shadow-[0_0_40px_-10px_rgba(255,255,255,0.3)] active:scale-95">
+                    Sign In with Google
                 </button>
             </div>
         </div>
 
-        <!-- Generation Section -->
-        <div id="gen-section" class="hidden glass p-8 rounded-3xl shadow-2xl">
-            <div class="mb-6 text-left">
-                <label class="block text-sm font-medium text-slate-400 mb-2">Describe the vibe or style</label>
-                <textarea id="prompt-input" rows="3" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-4 focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" placeholder="e.g. Lofi hip hop with a nostalgic piano melody and rainy atmosphere"></textarea>
+        <!-- Studio UI -->
+        <div id="studio-ui" class="hidden glass p-10 rounded-[2.5rem] shadow-2xl space-y-8 animate-in slide-in-from-bottom-8 duration-700">
+            <div class="space-y-4">
+                <div class="flex justify-between items-end">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-[0.2em]">Atmosphere & Vibe</label>
+                </div>
+                <textarea id="prompt-input" rows="4" class="w-full bg-slate-950/50 border border-slate-800 rounded-2xl p-6 focus:ring-2 focus:ring-cyan-500/50 outline-none transition-all resize-none text-lg placeholder:text-slate-700 text-white" placeholder="e.g. Dark melodic techno with a heavy sub-bass and crisp percussion..."></textarea>
             </div>
             
-            <button id="generate-btn" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 py-4 rounded-xl font-bold hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3">
-                <span id="btn-text">Generate Track</span>
-                <div id="btn-loader" class="loader hidden"></div>
+            <button id="generate-btn" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 py-5 rounded-2xl font-bold text-xl hover:shadow-[0_0_30px_-5px_rgba(6,182,212,0.5)] active:scale-[0.98] transition-all flex items-center justify-center gap-4 disabled:opacity-50 disabled:cursor-not-allowed">
+                <span id="btn-text">Synthesize Track</span>
+                <div id="btn-loader" class="spinner hidden"></div>
             </button>
             
-            <p id="status-msg" class="mt-4 text-sm text-slate-500 hidden"></p>
+            <div id="status-display" class="hidden text-center space-y-4 p-6 bg-cyan-500/5 rounded-3xl border border-cyan-500/10">
+                <div class="flex items-center justify-center gap-3">
+                    <div class="relative flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-cyan-500"></span>
+                    </div>
+                    <p class="text-cyan-400 font-medium tracking-wide">Initializing GPU Farm...</p>
+                </div>
+                <p class="text-slate-500 text-xs leading-relaxed max-w-[300px] mx-auto">
+                    Initial run takes ~2 mins to mount 50GB volumes and load the ACE-Step 1.5 model.
+                </p>
+            </div>
 
-            <!-- Result Section -->
-            <div id="result-container" class="mt-8 pt-8 border-t border-slate-800 hidden">
-                <h3 class="text-lg font-semibold mb-4">Your Generated Track</h3>
-                <audio id="audio-player" controls class="w-full mb-4"></audio>
-                <a id="download-link" download="generated-music.wav" class="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 font-medium">
-                    Download WAV
-                </a>
+            <div id="result-display" class="hidden pt-10 border-t border-slate-800 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-bold text-white">Mastered Output</h3>
+                    <a id="download-btn" download="studio-track.wav" class="px-4 py-2 bg-slate-800 rounded-full text-xs font-semibold hover:bg-slate-700 transition-colors flex items-center gap-2 border border-slate-700">
+                        Export WAV
+                    </a>
+                </div>
+                <audio id="audio-player" controls class="w-full h-12"></audio>
             </div>
         </div>
     </div>
 
     <script>
-        const API_URL = ''; // Local proxy via Replit
-        const clerk = new Clerk('your-publishable-key'); // Replit handles this automatically if integrated, but we'll use window.Clerk
+        const ui = {
+            btn: document.getElementById('generate-btn'),
+            loader: document.getElementById('btn-loader'),
+            text: document.getElementById('btn-text'),
+            status: document.getElementById('status-display'),
+            result: document.getElementById('result-display'),
+            player: document.getElementById('audio-player'),
+            download: document.getElementById('download-btn'),
+            prompt: document.getElementById('prompt-input'),
+            studio: document.getElementById('studio-ui'),
+            login: document.getElementById('login-container'),
+            signInBtn: document.getElementById('sign-in-btn')
+        };
 
         async function init() {
+            // Clerk Resilience
+            const waitForClerk = () => new Promise((resolve) => {
+                const check = () => {
+                    if (window.Clerk && window.Clerk.isReady) resolve();
+                    else setTimeout(check, 100);
+                };
+                check();
+            });
+
+            await waitForClerk();
             await window.Clerk.load();
             
             if (window.Clerk.user) {
-                document.getElementById('login-container').classList.add('hidden');
-                document.getElementById('gen-section').classList.remove('hidden');
-                window.Clerk.mountUserButton(document.getElementById('clerk-user-button'));
+                ui.login.classList.add('hidden');
+                ui.studio.classList.remove('hidden');
+                window.Clerk.mountUserButton(document.getElementById('user-button'));
             } else {
-                document.getElementById('login-btn').addEventListener('click', () => {
-                    window.Clerk.openSignIn();
-                });
+                ui.signInBtn.onclick = () => window.Clerk.openSignIn();
             }
+
+            ui.btn.onclick = async () => {
+                const promptVal = ui.prompt.value.trim();
+                if (!promptVal) return alert('Please describe your track vibe.');
+
+                ui.btn.disabled = true;
+                ui.loader.classList.remove('hidden');
+                ui.text.innerText = 'Synthesizing...';
+                ui.status.classList.remove('hidden');
+                ui.result.classList.add('hidden');
+
+                try {
+                    const token = await window.Clerk.session.getToken();
+                    const res = await fetch('/api/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ prompt: promptVal, duration: 15 })
+                    });
+
+                    if (!res.ok) throw new Error(await res.text());
+                    const data = await res.json();
+                    
+                    if (data.audio_base64) {
+                        const audioData = `data:audio/wav;base64,${data.audio_base64}`;
+                        ui.player.src = audioData;
+                        ui.download.href = audioData;
+                        ui.result.classList.remove('hidden');
+                        ui.status.classList.add('hidden');
+                    } else {
+                        throw new Error('Synthesis succeeded but no audio signal was returned.');
+                    }
+                } catch (e) {
+                    alert('Synthesis Error: ' + e.message);
+                    ui.status.classList.add('hidden');
+                } finally {
+                    ui.btn.disabled = false;
+                    ui.loader.classList.add('hidden');
+                    ui.text.innerText = 'Synthesize Track';
+                }
+            };
         }
 
-        document.getElementById('generate-btn').addEventListener('click', async () => {
-            const prompt = document.getElementById('prompt-input').value;
-            if (!prompt) return alert('Please enter a prompt');
-
-            const btn = document.getElementById('generate-btn');
-            const btnText = document.getElementById('btn-text');
-            const btnLoader = document.getElementById('btn-loader');
-            const statusMsg = document.getElementById('status-msg');
-            const resultContainer = document.getElementById('result-container');
-
-            // UI State: Loading
-            btn.disabled = true;
-            btnText.innerText = 'Generating...';
-            btnLoader.classList.remove('hidden');
-            statusMsg.innerText = 'Waking up the GPU cluster... (1-2 mins for the first run)';
-            statusMsg.classList.remove('hidden');
-            resultContainer.classList.add('hidden');
-
-            try {
-                const token = await window.Clerk.session.getToken();
-                const response = await fetch('/generate', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ prompt, duration: 15 })
-                });
-
-                if (!response.ok) throw new Error(await response.text());
-
-                const data = await response.json();
-                
-                // Set Audio
-                const audioPlayer = document.getElementById('audio-player');
-                const downloadLink = document.getElementById('download-link');
-                const audioSrc = `data:audio/wav;base64,${data.audio_base64}`;
-                
-                audioPlayer.src = audioSrc;
-                downloadLink.href = audioSrc;
-                
-                resultContainer.classList.remove('hidden');
-                statusMsg.innerText = 'Generation complete!';
-            } catch (err) {
-                console.error(err);
-                alert('Generation failed: ' + err.message);
-                statusMsg.classList.add('hidden');
-            } finally {
-                btn.disabled = false;
-                btnText.innerText = 'Generate Track';
-                btnLoader.classList.add('hidden');
-            }
-        });
-
-        window.addEventListener('load', init);
+        window.onload = init;
     </script>
 </body>
 </html>
