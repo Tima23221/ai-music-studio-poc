@@ -28,7 +28,7 @@ security = HTTPBearer()
 # Request and Response models
 class GenerateRequest(BaseModel):
     prompt: str
-    duration: int = 15
+    duration: int = 30
 
 class GenerateResponse(BaseModel):
     audio_base64: str
