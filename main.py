@@ -84,7 +84,7 @@ async def generate_music(request: GenerateRequest,
         }
     }
 
-    async with httpx.AsyncClient(timeout=180.0) as client:
+    async with httpx.AsyncClient(timeout=600.0) as client:
         try:
             # 1. Trigger the job
             run_response = await client.post(run_url, headers=headers, json=payload)
@@ -118,7 +118,7 @@ async def generate_music(request: GenerateRequest,
                 
                 await asyncio.sleep(5)
                 
-            raise HTTPException(status_code=504, detail="Generation timed out (180s).")
+            raise HTTPException(status_code=504, detail="Generation timed out (500s).")
         except Exception as e:
             if isinstance(e, HTTPException): raise e
             raise HTTPException(status_code=500, detail=str(e))
