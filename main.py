@@ -16,7 +16,7 @@ load_dotenv()
 
 # Configuration
 RUNPOD_API_KEY = os.getenv("RUNPOD_API_KEY")
-RUNPOD_ENDPOINT_ID = "m4dphayd4sz2ie"
+RUNPOD_ENDPOINT_ID = os.getenv("RUNPOD_ENDPOINT_ID")
 CLERK_ISSUER_URL = os.getenv("CLERK_ISSUER_URL")
 
 # Initialize FastAPI app
@@ -75,7 +75,14 @@ async def generate_music(request: GenerateRequest,
         "Authorization": f"Bearer {RUNPOD_API_KEY}",
         "Content-Type": "application/json"
     }
-    payload = {"input": {"prompt": request.prompt, "duration": request.duration}}
+    payload = {
+        "input": {
+            "prompt": request.prompt,
+            "duration": request.duration,
+            "thinking": True,
+            "audio_format": "mp3"
+        }
+    }
 
     async with httpx.AsyncClient(timeout=180.0) as client:
         try:
@@ -91,7 +98,7 @@ async def generate_music(request: GenerateRequest,
             status_url = f"https://api.runpod.ai/v2/{RUNPOD_ENDPOINT_ID}/status/{job_id}"
 
             # 2. Polling logic: 36 * 5s = 180s
-            for _ in range(36):
+            for _ in range(100):
                 status_response = await client.get(status_url, headers=headers)
                 status_response.raise_for_status()
                 status_data = status_response.json()
